@@ -53,3 +53,32 @@ describe('resolveUrl — forward', () => {
         expect(r.matches[0]).toMatchObject({ method: 'GET', fullPath: '/api/v1/orders/:id', handler: 'OrdersController.findOne' });
     });
 });
+
+describe('resolveUrl — reverse', () => {
+    const graph = graphWith({
+        nodes: [
+            endpointNode('GET', '/orders/:id', 'OrdersController', 'findOne', '1'),
+            endpointNode('GET', '/orders/me', 'OrdersController', 'findMine', '1'),
+        ],
+        edges: [
+            { from: 'endpoint:GET /orders/:id', to: 'service:api', kind: 'endpoint-of' } as any,
+            { from: 'endpoint:GET /orders/me', to: 'service:api', kind: 'endpoint-of' } as any,
+        ],
+        httpRoots: { 'service:api': { globalPrefix: 'api', versioning: { type: 'uri' } } },
+    });
+
+    it('concrete URL → all overlapping handlers (no fake precedence)', () => {
+        const r = resolveUrl(graph, '/api/v1/orders/me');
+        expect(r.direction).toBe('reverse');
+        const handlers = r.matches.map((m) => m.handler).sort();
+        expect(handlers).toEqual(['OrdersController.findMine', 'OrdersController.findOne']);
+    });
+    it(':id segment does NOT match two path segments', () => {
+        const r = resolveUrl(graph, '/api/v1/orders/1/2');
+        expect(r.matches).toEqual([]);
+    });
+    it('method filter narrows results', () => {
+        const r = resolveUrl(graph, '/api/v1/orders/me', { method: 'POST' });
+        expect(r.matches).toEqual([]);
+    });
+});
