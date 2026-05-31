@@ -60,6 +60,18 @@ function rawRows(index: CodeIntelIndex, metric: MetricName): { rows: MetricRow[]
         return { rows, skipped };
     }
 
+    if (metric === 'branches') {
+        const byId = new Map(index.symbols.map((s) => [s.id, s]));
+        const counts = new Map<string, number>();
+        for (const b of index.branches) counts.set(b.functionId, (counts.get(b.functionId) ?? 0) + 1);
+        const rows: MetricRow[] = [];
+        for (const [id, count] of counts) {
+            const sym = byId.get(id);
+            if (sym) rows.push(rowFor(sym, count));
+        }
+        return { rows, skipped: 0 };
+    }
+
     throw new Error(`metric ${metric} not yet implemented`);
 }
 
