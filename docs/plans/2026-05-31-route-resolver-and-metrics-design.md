@@ -71,20 +71,25 @@ convention. Honest extraction: never silently drop.
 extractor is gated behind the existing `domains.endpoint` flag (resolve_url is
 meaningless without endpoints).
 
-### B — Storage: `httpRoots` manifest map (NOT a new NodeKind)
+### B — Storage: `ArchGraph.httpRoots` field (NOT a new NodeKind)
 
 **B1.** This is per-service config metadata, not a structural entity traversed by
 edges. Adding a `NodeKind` would drag in the exhaustiveness gate
 (`types.kind.test.ts`), the mermaid renderer, and node-iterating switches for no
-benefit. Store as a manifest/graph-meta map:
+benefit. `ArchGraph` has no manifest sub-object (`{ version, buildAt, root,
+nodes, edges }`), so add one optional top-level field — backward-compatible, and
+`writeGraphJson` already does `JSON.stringify(graph)` so it round-trips for free:
 
 ```ts
-httpRoots: Record<string /* owner node id */, {
+// core/types.ts — ArchGraph
+httpRoots?: Record<string /* owner node id, e.g. service:foo */, {
   globalPrefix?: string;
   versioning?: { type: 'uri' | 'other'; defaultVersion?: string };
   dynamic?: boolean; // a contributing arg was non-literal
 }>
 ```
+
+Populated post-`assembleGraph` in `build.ts` (`graph.httpRoots = …`).
 
 **B2.** Owners with no bootstrap config simply have no entry → resolve to no
 prefix (graceful; lib/unknown-owned controllers naturally fall here).
