@@ -203,12 +203,22 @@ export interface GraphEdge {
     meta?: Record<string, unknown>;
 }
 
+/** Per-owner HTTP bootstrap config (from setGlobalPrefix / enableVersioning). */
+export interface BootstrapHttpConfig {
+    globalPrefix?: string;
+    versioning?: { type: 'uri' | 'other'; defaultVersion?: string };
+    /** A contributing argument was non-literal — full URLs carry `<dynamic>`. */
+    dynamic?: boolean;
+}
+
 export interface ArchGraph {
     version: string;
     buildAt: string;
     root: string;
     nodes: GraphNode[];
     edges: GraphEdge[];
+    /** Keyed by owner node id, e.g. `service:foo`. Absent when no bootstrap config found. */
+    httpRoots?: Record<string, BootstrapHttpConfig>;
 }
 
 /** Reference to whichever node "owns" (i.e. contains) a call-site — service or lib. */
