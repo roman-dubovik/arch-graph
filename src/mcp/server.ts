@@ -60,6 +60,7 @@ import {
     traceScenario,
     validateProposal,
 } from '../code-intel/queries.js';
+import { computeMetric } from '../code-intel/metrics.js';
 
 const SERVER_NAME = 'arch-graph';
 const SERVER_VERSION = '0.1.0';
@@ -707,6 +708,24 @@ export async function startMcpServer(opts: { out: string; config?: string }): Pr
             inputSchema: {},
         },
         async () => jsonResult(selfCheck(await loadCodeIntelFn())),
+    );
+
+    server.registerTool(
+        'code_metrics',
+        {
+            description:
+                'Ranked DETERMINISTIC code-quality facts (no smell labels, no thresholds — you interpret). ' +
+                'metric: fan_out (distinct callees — god-logic), fan_in (distinct callers — hub/blast-radius), ' +
+                'length (method/function LOC), branches (cyclomatic proxy), members (class method+field count). ' +
+                'Returns top-N rows {symbolId, fqn, file, line, value} plus totalCandidates/skipped so truncation is explicit.',
+            inputSchema: {
+                metric: z.enum(['fan_out', 'fan_in', 'length', 'branches', 'members']),
+                topN: z.number().int().positive().max(200).optional(),
+                pathFilter: z.string().optional().describe('Substring match on file path.'),
+            },
+        },
+        async ({ metric, topN, pathFilter }) =>
+            jsonResult(computeMetric(await loadCodeIntelFn(), metric, { topN, pathFilter })),
     );
 
     server.registerTool(

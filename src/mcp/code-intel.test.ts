@@ -1,3 +1,4 @@
+import { computeMetric } from '../code-intel/metrics.js';
 import { mkdir, rm, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -224,5 +225,13 @@ describe('MCP handler smoke', () => {
         expect((result as Record<string, unknown>).error).toBeUndefined();
         // Must JSON-serialize cleanly
         expect(() => JSON.stringify(result)).not.toThrow();
+    });
+});
+
+describe('code_metrics dispatcher contract', () => {
+    it('returns a MetricResult with topN slicing and truncation count', () => {
+        const index = { manifest: { schemaVersion: 2, builtAt: '', root: '', counts: { symbols: 0, calls: 0, flows: 0, branches: 0, impacts: 0 } }, symbols: [], calls: [], flows: [], branches: [], impacts: [] } as any;
+        const r = computeMetric(index, 'fan_out', { topN: 5 });
+        expect(r).toMatchObject({ metric: 'fan_out', returned: [], totalCandidates: 0, skipped: 0 });
     });
 });
