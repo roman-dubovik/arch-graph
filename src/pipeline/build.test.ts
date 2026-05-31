@@ -57,6 +57,20 @@ describe('stage()', () => {
     });
 });
 
+describe('build — httpRoots', () => {
+    it('populates graph.httpRoots from bootstrap', async () => {
+        const fixtureRoot = resolve(__dirname, '../__fixtures__/bootstrap-sample');
+        const cfg: ArchGraphConfig = {
+            id: 'bootstrap-test',
+            root: fixtureRoot,
+            appsGlob: 'apps/*',
+        };
+        const { graph } = await runBuild(cfg);
+        expect(graph.httpRoots).toBeDefined();
+        expect(Object.values(graph.httpRoots!)[0]).toMatchObject({ globalPrefix: 'api' });
+    });
+});
+
 describe('build — docs pass', () => {
     it('emits doc-section nodes when docs.include matches files', async () => {
         const fixtureRoot = resolve(__dirname, '../__fixtures__/docs/sample');
