@@ -61,6 +61,7 @@ import {
     validateProposal,
 } from '../code-intel/queries.js';
 import { computeMetric } from '../code-intel/metrics.js';
+import { resolveUrl } from './route-resolver.js';
 
 const SERVER_NAME = 'arch-graph';
 const SERVER_VERSION = '0.1.0';
@@ -526,6 +527,26 @@ export async function startMcpServer(opts: { out: string; config?: string }): Pr
             inputSchema: { nodeId: z.string().describe('Full node id including prefix.') },
         },
         async ({ nodeId }) => jsonResult(explain(await loadGraphFn(), nodeId)),
+    );
+
+    server.registerTool(
+        'resolve_url',
+        {
+            description:
+                'Bidirectional HTTP route resolver. REVERSE (headline): given a runtime URL like ' +
+                '"/api/v1/orders/42" (optionally "GET /api/v1/orders/42"), returns the handler(s) — ' +
+                'folds in setGlobalPrefix + URI version that are NOT visible at the controller. ' +
+                'FORWARD: given "OrdersController.findOne", returns the full URL(s). Direction is ' +
+                'auto-detected (leading "/" or "METHOD /" → reverse). Overlapping routes return ALL ' +
+                'candidates (no fake NestJS precedence). `:param` matches exactly one segment.',
+            inputSchema: {
+                input: z.string().min(1).describe('A URL/path (reverse) or "Controller.method" (forward).'),
+                direction: z.enum(['forward', 'reverse']).optional(),
+                method: z.string().optional().describe('Optional HTTP method filter for reverse, e.g. GET.'),
+            },
+        },
+        async ({ input, direction, method }) =>
+            jsonResult(resolveUrl(await loadGraphFn(), input, { direction, method })),
     );
 
     // ─────────────────────────────────────────── SEMANTIC SEARCH TOOLS
