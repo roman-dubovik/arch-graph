@@ -17,6 +17,23 @@ const sym = (id: string, over: Partial<CodeIntelIndex['symbols'][number]> = {}) 
 const call = (callerId: string, calleeId: string | undefined, n: number) =>
     ({ id: `c${n}`, callerId, callee: calleeId ?? '?', calleeId, caller: callerId, order: n, expression: '', args: [], file: 'x.ts', line: n, column: 1 }) as CodeIntelIndex['calls'][number];
 
+describe('computeMetric — length', () => {
+    it('uses endLine - line, skips symbols without endLine, only fn/method kinds', () => {
+        const index = idx({
+            symbols: [
+                sym('big', { kind: 'method', line: 10, endLine: 60 }),
+                sym('small', { kind: 'function', line: 5, endLine: 8 }),
+                sym('noEnd', { kind: 'method', line: 1 }),          // skipped
+                sym('aClass', { kind: 'class', line: 1, endLine: 99 }), // ignored kind
+            ],
+        });
+        const r = computeMetric(index, 'length');
+        expect(r.returned.map((x) => x.symbolId)).toEqual(['big', 'small']);
+        expect(r.returned[0]).toMatchObject({ symbolId: 'big', value: 50 });
+        expect(r.skipped).toBe(1);
+    });
+});
+
 describe('computeMetric — coupling', () => {
     it('fan_out counts DISTINCT callees per caller, ignoring unresolved', () => {
         const index = idx({
