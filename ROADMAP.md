@@ -1,6 +1,6 @@
 # arch-graph roadmap
 
-_Last updated: 2026-05-25_
+_Last updated: 2026-05-31_
 
 No ETAs. Order within a section is rough priority, not a commitment.
 
@@ -9,6 +9,9 @@ No ETAs. Order within a section is rough priority, not a commitment.
 A deterministic TypeScript architecture-graph builder for NestJS monorepos with an optional local multilingual semantic sidecar. Pipeline: ts-morph extractors → `graph.json` + (optional) `embeddings.jsonl` + `manifest.json`. **Zero LLM tokens at build and query.**
 
 ## Shipped
+
+### Actionable self_check (2026-05-26)
+- **`self-check-actionable-status-v1`** — `self_check` `status` is now actionable: `degraded` ONLY on real silent-wrong-answer risk (skipped files, or intra-service member/class FQN duplicates within ONE `packages/<svc>/`). Cross-service fanout (every microservice declaring its own `AreaController`) is EXPECTED and surfaces under `info.collisionBreakdown` without degrading. A universal local-only filter (collisions referenced same-file but never cross-file) plus framework noise filters (`*.logger`, `*Cmd`, DTO audit-fields, React `IProps` in `.tsx`, `*.generated.*`, all-delegation heritage overrides) keep the verdict honest — a `degraded` an agent learns to ignore is worse than none. See [`docs/plans/v_2026-05-26-self-check-actionable-status-design.md`](./docs/plans/v_2026-05-26-self-check-actionable-status-design.md).
 
 ### Code-intel heritage (2026-05-25)
 - **`code-intel-heritage-v1`** — TypeScript `extends`-chain awareness. Classes record `extendsClass` + `extendsTypeArgs`; methods/fields record `inheritsFrom` + `overrideKind` (`delegation`/`augmented`/`replaced`). `super.X(...)` calls emit `super-call` edges. `get_type_definition` returns `inheritedMembers`. `find_references` follows super-call edges and surfaces `viaDelegation: true` for delegation wrappers. `self_check` filters pure-delegation collisions; class-level and augmented/replaced collisions stay flagged. Per-class extraction isolation prevents a single failure from aborting the index build.
