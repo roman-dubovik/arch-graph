@@ -639,6 +639,7 @@ export async function runBuild(cfg: ArchGraphConfig, buildOptions: BuildOptions 
             markerCount: scoped.markers.length,
             messages: scoped.diagnostics,
         },
+        bootstrap: { messages: bootstrap.diagnostics },
         docs: docsDiagnostics,
         openapi: openapiEnrich.diagnostics,
         cron: {

@@ -547,6 +547,8 @@ export interface DiagnosticsReport {
     openapi?: OpenApiDiagnostics;
     /** Cron-schedule domain diagnostics (mapper-level: unowned sites + category counts). */
     cron?: CronScheduleDiagnostics;
+    /** Bootstrap HTTP config diagnostics (setGlobalPrefix / enableVersioning non-literal args, unowned files). */
+    bootstrap?: { messages: Array<{ file: string; line: number; message: string }> };
     /**
      * Populated only when `arch-graph semantic build` has been run.
      * Optional so plain `arch-graph build` keeps the same diagnostics.json
