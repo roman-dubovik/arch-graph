@@ -1,6 +1,16 @@
 // src/mcp/route-resolver.test.ts
 import { describe, it, expect } from 'vitest';
 import { buildFullPath } from './route-resolver.js';
+import type { ArchGraph } from '../core/types.js';
+import { resolveUrl } from './route-resolver.js';
+
+function graphWith(over: Partial<ArchGraph>): ArchGraph {
+    return { version: '1', buildAt: '', root: '', nodes: [], edges: [], ...over };
+}
+const endpointNode = (method: string, pattern: string, controllerClass: string, methodName: string, version?: string) => ({
+    id: `endpoint:${method} ${pattern}`, kind: 'endpoint' as const, label: `${method} ${pattern}`, path: 'c.ts',
+    meta: { controllerClass, methodName, ...(version ? { version } : {}) },
+});
 
 describe('buildFullPath', () => {
     it('folds globalPrefix + v{version} + pattern, normalising slashes', () => {
@@ -28,5 +38,18 @@ describe('buildFullPath', () => {
     it('marks dynamic when a contributing piece is <dynamic>', () => {
         expect(buildFullPath({ globalPrefix: '<dynamic>', dynamic: true }, undefined, '/users'))
             .toMatchObject({ dynamic: true });
+    });
+});
+
+describe('resolveUrl — forward', () => {
+    it('handler → full URL with global prefix + version', () => {
+        const graph = graphWith({
+            nodes: [endpointNode('GET', '/orders/:id', 'OrdersController', 'findOne', '1')],
+            edges: [{ from: 'endpoint:GET /orders/:id', to: 'service:api', kind: 'endpoint-of' } as any],
+            httpRoots: { 'service:api': { globalPrefix: 'api', versioning: { type: 'uri' } } },
+        });
+        const r = resolveUrl(graph, 'OrdersController.findOne');
+        expect(r.direction).toBe('forward');
+        expect(r.matches[0]).toMatchObject({ method: 'GET', fullPath: '/api/v1/orders/:id', handler: 'OrdersController.findOne' });
     });
 });
