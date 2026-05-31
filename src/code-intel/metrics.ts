@@ -72,6 +72,17 @@ function rawRows(index: CodeIntelIndex, metric: MetricName): { rows: MetricRow[]
         return { rows, skipped: 0 };
     }
 
+    if (metric === 'members') {
+        const childCount = new Map<string, number>();
+        for (const s of index.symbols) {
+            if (s.parentId) childCount.set(s.parentId, (childCount.get(s.parentId) ?? 0) + 1);
+        }
+        const rows = index.symbols
+            .filter((s) => s.kind === 'class')
+            .map((s) => rowFor(s, childCount.get(s.id) ?? 0));
+        return { rows, skipped: 0 };
+    }
+
     throw new Error(`metric ${metric} not yet implemented`);
 }
 
