@@ -48,6 +48,23 @@ describe('computeMetric — branches', () => {
     });
 });
 
+describe('computeMetric — members', () => {
+    it('counts children (parentId) per class symbol', () => {
+        const index = idx({
+            symbols: [
+                sym('C', { kind: 'class' }),
+                sym('C.m1', { kind: 'method', parentId: 'C' }),
+                sym('C.m2', { kind: 'method', parentId: 'C' }),
+                sym('C.f1', { kind: 'field', parentId: 'C' }),
+                sym('D', { kind: 'class' }),
+            ],
+        });
+        const r = computeMetric(index, 'members');
+        expect(r.returned.find((x) => x.symbolId === 'C')).toMatchObject({ value: 3 });
+        expect(r.returned.find((x) => x.symbolId === 'D')).toMatchObject({ value: 0 });
+    });
+});
+
 describe('computeMetric — coupling', () => {
     it('fan_out counts DISTINCT callees per caller, ignoring unresolved', () => {
         const index = idx({
