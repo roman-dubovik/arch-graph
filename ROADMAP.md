@@ -10,6 +10,10 @@ A deterministic TypeScript architecture-graph builder for NestJS monorepos with 
 
 ## Shipped
 
+### Route resolver + code metrics (2026-05-31)
+- **`resolve_url`** — bidirectional handler↔URL. Reverse (URL→handler) folds in `setGlobalPrefix` + URI version that are invisible at the controller; returns all overlapping candidates (no faked precedence). See [`docs/plans/v_2026-05-31-route-resolver-and-metrics-design.md`](./docs/plans/v_2026-05-31-route-resolver-and-metrics-design.md).
+- **`code_metrics`** — raw ranked deterministic facts (coupling fan-in/out, function LOC, branch complexity, god-class members); no thresholds, no smell labels — the agent interprets.
+
 ### Actionable self_check (2026-05-26)
 - **`self-check-actionable-status-v1`** — `self_check` `status` is now actionable: `degraded` ONLY on real silent-wrong-answer risk (skipped files, or intra-service member/class FQN duplicates within ONE `packages/<svc>/`). Cross-service fanout (every microservice declaring its own `AreaController`) is EXPECTED and surfaces under `info.collisionBreakdown` without degrading. A universal local-only filter (collisions referenced same-file but never cross-file) plus framework noise filters (`*.logger`, `*Cmd`, DTO audit-fields, React `IProps` in `.tsx`, `*.generated.*`, all-delegation heritage overrides) keep the verdict honest — a `degraded` an agent learns to ignore is worse than none. See [`docs/plans/v_2026-05-26-self-check-actionable-status-design.md`](./docs/plans/v_2026-05-26-self-check-actionable-status-design.md).
 
@@ -60,13 +64,9 @@ Transform `validate_proposal` into an active assistant.
 Federated graphs linking multiple monorepos via shared patterns.
 - **Global Impact Analysis**: Cross-repo contract change tracking.
 
-### 3. Static Route Resolver
-Deep prefix concatenation for NestJS paths.
-- **`resolve_url` tool**: Handlers to HTTP path mapping.
-
-### 4. Code Metrics & Refactoring
-Deterministic "Code Smells" index (Complexity, Fan-out).
-- **`suggest_refactoring` tool**: Hard facts vs LLM intuition.
+### 3. Refactoring suggestions
+The deterministic metrics index (`code_metrics`) shipped. Remaining deferred idea:
+- **`suggest_refactoring` tool**: Hard facts vs LLM intuition — propose patches when complexity thresholds are crossed.
 
 ## Known limits (honest)
 - **Static extraction** — cannot see runtime-only config.
