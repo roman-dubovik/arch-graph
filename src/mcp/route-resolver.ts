@@ -41,6 +41,22 @@ function toMatch(graph: ArchGraph, rec: EndpointRec): RouteMatch {
     return { method: rec.method, fullPath, handler: `${rec.controllerClass}.${rec.methodName}`, file: rec.file, dynamic };
 }
 
+function splitSegs(path: string): string[] {
+    return path.replace(/^\/+|\/+$/g, '').split('/').filter(Boolean);
+}
+function parseUrlInput(input: string, method?: string): { method?: string; segs: string[] } {
+    const trimmed = input.trim();
+    const m = trimmed.match(/^([A-Za-z]+)\s+(\/.*)$/);
+    if (m) return { method: m[1].toUpperCase(), segs: splitSegs(m[2]) };
+    return { method: method?.toUpperCase(), segs: splitSegs(trimmed) };
+}
+/** Does a route pattern's full path match the concrete/pattern input segments? `:param` matches any one segment. */
+function segMatch(fullPath: string, inSegs: string[]): boolean {
+    const pSegs = splitSegs(fullPath);
+    if (pSegs.length !== inSegs.length) return false;
+    return pSegs.every((p, i) => p.startsWith(':') || inSegs[i].startsWith(':') || p === inSegs[i]);
+}
+
 export function resolveUrl(graph: ArchGraph, input: string, opts: { direction?: 'forward' | 'reverse'; method?: string } = {}): ResolveUrlResult {
     const direction = opts.direction ?? (/^(\/|[A-Za-z]+\s+\/)/.test(input.trim()) ? 'reverse' : 'forward');
     const endpoints = collectEndpoints(graph);
@@ -52,7 +68,17 @@ export function resolveUrl(graph: ArchGraph, input: string, opts: { direction?: 
             .map((e) => toMatch(graph, e));
         return { direction, matches };
     }
-    return { direction, matches: [] }; // reverse implemented in next task
+
+    // reverse
+    const { method: inMethod, segs: inSegs } = parseUrlInput(input, opts.method);
+    const matches = endpoints
+        .map((e) => ({ e, match: toMatch(graph, e) }))
+        .filter(({ e, match }) => {
+            if (inMethod && e.method !== inMethod) return false;
+            return segMatch(match.fullPath, inSegs);
+        })
+        .map(({ match }) => match);
+    return { direction, matches };
 }
 
 function normalize(raw: string): string {
