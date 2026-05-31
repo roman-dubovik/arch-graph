@@ -703,9 +703,19 @@ describe('buildFullPath', () => {
         expect(buildFullPath({ globalPrefix: 'api', versioning: { type: 'uri' } }, '1', '/users/:id'))
             .toEqual({ fullPath: '/api/v1/users/:id', dynamic: false });
     });
-    it('omits version when VERSION_NEUTRAL', () => {
+    it('omits version when VERSION_NEUTRAL (no own version, no defaultVersion)', () => {
         expect(buildFullPath({ globalPrefix: 'api', versioning: { type: 'uri' } }, undefined, '/users'))
             .toEqual({ fullPath: '/api/users', dynamic: false });
+    });
+    it('applies defaultVersion when the route has NO explicit @Version', () => {
+        // The common NestJS style: enableVersioning({defaultVersion}) set once,
+        // routes annotate nothing → URL still carries /v{defaultVersion}/.
+        expect(buildFullPath({ globalPrefix: 'api', versioning: { type: 'uri', defaultVersion: '2' } }, undefined, '/users'))
+            .toEqual({ fullPath: '/api/v2/users', dynamic: false });
+    });
+    it('own @Version overrides defaultVersion', () => {
+        expect(buildFullPath({ globalPrefix: 'api', versioning: { type: 'uri', defaultVersion: '2' } }, '1', '/users'))
+            .toEqual({ fullPath: '/api/v1/users', dynamic: false });
     });
     it('no global prefix, no versioning → pattern unchanged', () => {
         expect(buildFullPath(undefined, undefined, '/users/:id'))
@@ -743,7 +753,10 @@ export function buildFullPath(
     const parts: string[] = [];
     if (root?.globalPrefix) parts.push(root.globalPrefix);
     // URI versioning: insert v{version} after global prefix, before controller path.
-    if (root?.versioning?.type === 'uri' && version !== undefined) parts.push(`v${version}`);
+    // The route's own @Version wins; otherwise fall back to enableVersioning's
+    // defaultVersion (NestJS applies it to every route without an explicit version).
+    const effectiveVersion = version ?? root?.versioning?.defaultVersion;
+    if (root?.versioning?.type === 'uri' && effectiveVersion !== undefined) parts.push(`v${effectiveVersion}`);
     parts.push(pattern);
     return { fullPath: normalize('/' + parts.join('/')), dynamic: root?.dynamic === true || pattern.includes('<dynamic>') };
 }
@@ -849,7 +862,7 @@ function toMatch(graph: ArchGraph, rec: EndpointRec): RouteMatch {
 }
 
 export function resolveUrl(graph: ArchGraph, input: string, opts: { direction?: 'forward' | 'reverse'; method?: string } = {}): ResolveUrlResult {
-    const direction = opts.direction ?? (/^(\/|[A-Z]+\s+\/)/.test(input.trim()) ? 'reverse' : 'forward');
+    const direction = opts.direction ?? (/^(\/|[A-Za-z]+\s+\/)/.test(input.trim()) ? 'reverse' : 'forward');
     const endpoints = collectEndpoints(graph);
 
     if (direction === 'forward') {
@@ -943,9 +956,9 @@ function splitSegs(path: string): string[] {
 }
 function parseUrlInput(input: string, method?: string): { method?: string; segs: string[] } {
     const trimmed = input.trim();
-    const m = trimmed.match(/^([A-Z]+)\s+(\/.*)$/);
-    if (m) return { method: m[1], segs: splitSegs(m[2]) };
-    return { method, segs: splitSegs(trimmed) };
+    const m = trimmed.match(/^([A-Za-z]+)\s+(\/.*)$/);
+    if (m) return { method: m[1].toUpperCase(), segs: splitSegs(m[2]) };
+    return { method: method?.toUpperCase(), segs: splitSegs(trimmed) };
 }
 /** Does a route pattern's full path match the concrete/pattern input segments? `:param` matches any one segment. */
 function segMatch(fullPath: string, inSegs: string[]): boolean {
@@ -1022,18 +1035,27 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ## Task 13: on-disk fixture app + end-to-end acceptance
 
 **Files:**
-- Create: `src/extractors/bootstrap/__fixtures__/app/main.ts`, `.../orders.controller.ts`
-- Test: `src/extractors/bootstrap/extractor.test.ts` (add an on-disk acceptance test) OR `src/mcp/route-resolver.test.ts`
+- Create: `src/extractors/bootstrap/__fixtures__/app/_nest.ts`, `.../main.ts`, `.../orders.controller.ts`
+- Test: `src/extractors/bootstrap/extractor.test.ts` (add an on-disk acceptance test)
 
-Mirror `src/code-intel/__fixtures__/heritage/` (real files loaded from disk, not in-memory).
+Mirror `src/code-intel/__fixtures__/heritage/_decorators.ts` — local no-op shims so the fixture has NO `@nestjs/*` dependency (ts-morph parses AST only; `tsconfig.typecheck.json` already excludes `__fixtures__`, so this also keeps the typecheck gate clean).
 
 - [ ] **Step 1: Create the fixture files**
 
 ```ts
+// src/extractors/bootstrap/__fixtures__/app/_nest.ts
+// no-op NestJS shims — only names matter for ts-morph AST parsing.
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars */
+export function Controller(_p?: string): any { return () => {}; }
+export function Get(_p?: string): any { return () => {}; }
+export function Version(_v?: string): any { return () => {}; }
+export const VersioningType = { URI: 'uri', HEADER: 'header', MEDIA_TYPE: 'media' };
+export const NestFactory = { create: async (_m?: any): Promise<any> => ({ setGlobalPrefix() {}, enableVersioning() {}, async listen() {} }) };
+export class AppModule {}
+```
+```ts
 // src/extractors/bootstrap/__fixtures__/app/main.ts
-import { NestFactory } from '@nestjs/core';
-import { VersioningType } from '@nestjs/common';
-import { AppModule } from './app.module';
+import { NestFactory, VersioningType, AppModule } from './_nest';
 async function bootstrap() {
     const app = await NestFactory.create(AppModule);
     app.setGlobalPrefix('api');
@@ -1044,7 +1066,7 @@ bootstrap();
 ```
 ```ts
 // src/extractors/bootstrap/__fixtures__/app/orders.controller.ts
-import { Controller, Get, Version } from '@nestjs/common';
+import { Controller, Get, Version } from './_nest';
 @Controller('orders')
 export class OrdersController {
     @Version('1') @Get(':id') findOne() { return null; }
@@ -1140,5 +1162,6 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 
 - **Spec coverage:** Module A (A1–A5 extractor, B storage, C1–C3 resolve, D tool, fixture, known limits) → Tasks 6–13. Module B (E1–E5 metrics, F tool) → Tasks 1–5. Docs → Task 15.
 - **Deferred (must NOT appear):** RouterModule, version arrays, `exclude`, header/media versioning, `suggest_refactoring`, thresholds/labels. If you feel the urge to add a threshold to `code_metrics`, stop — that's the deferred half.
-- **Shape-drift risks to verify against real types before coding each task:** `GraphEdge` field names (`from`/`to`/`kind`), `ServiceManifest` constructor shape for `OwnershipRegistry`, and the exact endpoint node `label`/`meta` keys (`controllerClass`, `methodName`, `version`). The tests above assume these; adjust if the real types differ.
-- **Honesty invariants:** non-literal args → `<dynamic>` + diagnostic (never silent); `code_metrics` reports `skipped`/`totalCandidates` (no silent truncation); reverse returns all candidates (no faked precedence).
+- **Confirmed against real types (2026-05-31):** `GraphEdge = { id, from, to, kind, ... }` (test edge literals use `as any` to skip `id`/`EdgeKind` — fine); `tsconfig.typecheck.json` excludes `src/**/__fixtures__/**` (fixture shims don't hit the typecheck gate); endpoint node has `label = "METHOD /pattern"`, `meta.controllerClass`, `meta.methodName`, `meta.version?`.
+- **Still verify before coding:** `ServiceManifest` constructor shape for `OwnershipRegistry` (tests assume `{ id, rootDir }`). Adjust the test literals if it differs.
+- **Honesty invariants:** non-literal args → `<dynamic>` + diagnostic (never silent); `defaultVersion` MUST fold into the URL for routes without an explicit `@Version` (else the resolver silently drops the version segment — a deterministic-tool silent-wrong-answer); `code_metrics` reports `skipped`/`totalCandidates` (no silent truncation); reverse returns all candidates (no faked precedence).
