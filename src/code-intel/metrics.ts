@@ -48,6 +48,18 @@ function rawRows(index: CodeIntelIndex, metric: MetricName): { rows: MetricRow[]
         return { rows, skipped: 0 };
     }
 
+    if (metric === 'length') {
+        const LEN_KINDS = new Set(['function', 'method']);
+        const rows: MetricRow[] = [];
+        let skipped = 0;
+        for (const s of index.symbols) {
+            if (!LEN_KINDS.has(s.kind)) continue;
+            if (s.endLine === undefined) { skipped++; continue; }
+            rows.push(rowFor(s, s.endLine - s.line));
+        }
+        return { rows, skipped };
+    }
+
     throw new Error(`metric ${metric} not yet implemented`);
 }
 
