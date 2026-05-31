@@ -65,6 +65,47 @@ describe('computeMetric — members', () => {
     });
 });
 
+describe('computeMetric — pathFilter + topN', () => {
+    it('pathFilter narrows results to symbols in matching files', () => {
+        const index = idx({
+            symbols: [
+                sym('A', { file: '/src/orders/service.ts' }),
+                sym('B', { file: '/src/users/service.ts' }),
+                sym('C', { file: '/src/orders/controller.ts' }),
+            ],
+            calls: [
+                call('A', 'B', 1),
+                call('B', 'A', 2),
+                call('C', 'A', 3),
+            ],
+        });
+        const r = computeMetric(index, 'fan_out', { pathFilter: 'orders' });
+        // Only A (/src/orders/service.ts) and C (/src/orders/controller.ts) match
+        expect(r.returned.every((row) => row.file.includes('orders'))).toBe(true);
+    });
+
+    it('topN:5 on a 30-row index → returned.length===5, totalCandidates===30, sorted desc', () => {
+        // Build 30 class symbols, each with a different member count
+        const symbols = Array.from({ length: 30 }, (_, i) =>
+            sym(`C${i}`, { kind: 'class' }),
+        );
+        // Each class C{i} gets (i+1) child symbols
+        const children = symbols.flatMap((s, i) =>
+            Array.from({ length: i + 1 }, (_, j) =>
+                sym(`${s.id}.m${j}`, { kind: 'method', parentId: s.id }),
+            ),
+        );
+        const index = idx({ symbols: [...symbols, ...children] });
+        const r = computeMetric(index, 'members', { topN: 5 });
+        expect(r.returned.length).toBe(5);
+        expect(r.totalCandidates).toBe(30);
+        // Verify descending order
+        for (let i = 0; i < r.returned.length - 1; i++) {
+            expect(r.returned[i].value).toBeGreaterThanOrEqual(r.returned[i + 1].value);
+        }
+    });
+});
+
 describe('computeMetric — coupling', () => {
     it('fan_out counts DISTINCT callees per caller, ignoring unresolved', () => {
         const index = idx({

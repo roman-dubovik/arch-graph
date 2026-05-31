@@ -8,6 +8,7 @@ export interface MetricRow {
     fqn: string;
     file: string;
     line: number;
+    /** Metric-dependent unit: lines of code for `length`; count (edges, branches, members) otherwise. */
     value: number;
 }
 
@@ -61,7 +62,6 @@ function rawRows(index: CodeIntelIndex, metric: MetricName): { rows: MetricRow[]
     }
 
     if (metric === 'branches') {
-        const byId = new Map(index.symbols.map((s) => [s.id, s]));
         const counts = new Map<string, number>();
         for (const b of index.branches) counts.set(b.functionId, (counts.get(b.functionId) ?? 0) + 1);
         const rows: MetricRow[] = [];

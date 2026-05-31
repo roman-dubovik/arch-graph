@@ -81,4 +81,22 @@ describe('resolveUrl — reverse', () => {
         const r = resolveUrl(graph, '/api/v1/orders/me', { method: 'POST' });
         expect(r.matches).toEqual([]);
     });
+
+    it('inline "GET /api/v1/orders/me" form → direction reverse, same result as separate method opt', () => {
+        // Inline form: "METHOD /path" as a single string
+        const rInline = resolveUrl(graph, 'GET /api/v1/orders/me');
+        expect(rInline.direction).toBe('reverse');
+        // Separate method opt form
+        const rOpt = resolveUrl(graph, '/api/v1/orders/me', { method: 'GET' });
+        // Both should return the same handlers
+        const handlersInline = rInline.matches.map((m) => m.handler).sort();
+        const handlersOpt = rOpt.matches.map((m) => m.handler).sort();
+        expect(handlersInline).toEqual(handlersOpt);
+    });
+
+    it('"POST /api/v1/orders/me" → empty (no POST endpoints defined)', () => {
+        const r = resolveUrl(graph, 'POST /api/v1/orders/me');
+        expect(r.direction).toBe('reverse');
+        expect(r.matches).toEqual([]);
+    });
 });

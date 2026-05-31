@@ -62,7 +62,7 @@ export function resolveUrl(graph: ArchGraph, input: string, opts: { direction?: 
     const endpoints = collectEndpoints(graph);
 
     if (direction === 'forward') {
-        const [cls, m] = input.split('.', 2);
+        const [cls, m] = input.trim().split('.', 2);
         const matches = endpoints
             .filter((e) => e.controllerClass === cls && (m === undefined || e.methodName === m))
             .map((e) => toMatch(graph, e));
