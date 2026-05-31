@@ -37,6 +37,43 @@ describe('extractBootstrapHttp', () => {
         expect(r.configs[0]).toMatchObject({ globalPrefix: '<dynamic>', dynamic: true });
         expect(r.diagnostics.length).toBeGreaterThan(0);
     });
+
+    // FIX-1 RED: non-literal defaultVersion → dynamic:true + diagnostic
+    it('non-literal defaultVersion → dynamic:true + diagnostic (FIX-1)', () => {
+        const p = projectWith({
+            '/app/main.ts': `app.enableVersioning({ type: VersioningType.URI, defaultVersion: DEFAULT_VERSION });`,
+        });
+        const r = extractBootstrapHttp(p, ownership);
+        expect(r.configs[0].dynamic).toBe(true);
+        expect(r.diagnostics.length).toBeGreaterThan(0);
+    });
+
+    // Two owners with different rootDirs and prefixes → two distinct configs
+    it('two owners (service:api + service:worker) → configs.length===2 distinct', () => {
+        const twoOwners = new OwnershipRegistry('/', [
+            { id: 'api', rootDir: '/app1' } as any,
+            { id: 'worker', rootDir: '/app2' } as any,
+        ], []);
+        const p = projectWith({
+            '/app1/main.ts': `app.setGlobalPrefix('api');`,
+            '/app2/main.ts': `app.setGlobalPrefix('worker');`,
+        });
+        const r = extractBootstrapHttp(p, twoOwners);
+        expect(r.configs.length).toBe(2);
+        const apiCfg = r.configs.find((c) => c.ownerId === 'service:api');
+        const workerCfg = r.configs.find((c) => c.ownerId === 'service:worker');
+        expect(apiCfg?.globalPrefix).toBe('api');
+        expect(workerCfg?.globalPrefix).toBe('worker');
+    });
+
+    // VersioningType.HEADER → type 'other'
+    it('VersioningType.HEADER → versioning.type is "other"', () => {
+        const p = projectWith({
+            '/app/main.ts': `app.enableVersioning({ type: VersioningType.HEADER, header: 'X-Version' });`,
+        });
+        const r = extractBootstrapHttp(p, ownership);
+        expect(r.configs[0].versioning?.type).toBe('other');
+    });
 });
 
 const FIX = join(dirname(fileURLToPath(import.meta.url)), '__fixtures__/app');

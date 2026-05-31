@@ -22,7 +22,13 @@ export function extractBootstrapHttp(project: Project, ownership: OwnershipRegis
     const byOwner = new Map<string, BootstrapHttpConfig>();
     const diagnostics: BootstrapExtractResult['diagnostics'] = [];
 
-    const ownerOf = (file: string): string => ownerNodeId(ownership.findOwner(file));
+    const ownerOf = (file: string): string => {
+        const owner = ownership.findOwner(file);
+        if (owner.kind === 'unknown') {
+            diagnostics.push({ file, line: 0, message: 'bootstrap file not owned by any configured service/lib — config not applied' });
+        }
+        return ownerNodeId(owner);
+    };
     const cfgFor = (file: string): BootstrapHttpConfig => {
         const id = ownerOf(file);
         if (!byOwner.has(id)) byOwner.set(id, {});
@@ -55,12 +61,26 @@ export function extractBootstrapHttp(project: Project, ownership: OwnershipRegis
                 const obj = args[0];
                 let type: 'uri' | 'other' = 'other';
                 let defaultVersion: string | undefined;
-                if (obj && Node.isObjectLiteralExpression(obj)) {
+                if (obj && !Node.isObjectLiteralExpression(obj)) {
+                    // (a) arg present but not an object literal — mark dynamic
+                    cfg.dynamic = true;
+                    diagnostics.push({ file, line: loc.line, message: 'enableVersioning non-literal config — versioning not extracted' });
+                } else if (obj && Node.isObjectLiteralExpression(obj)) {
                     const typeProp = obj.getProperty('type');
                     const typeText = typeProp?.getText() ?? '';
                     if (/VersioningType\.URI|['"]uri['"]/i.test(typeText)) type = 'uri';
                     const dvProp = obj.getProperty('defaultVersion');
-                    if (dvProp && Node.isPropertyAssignment(dvProp)) defaultVersion = strLit(dvProp.getInitializer());
+                    if (dvProp && Node.isPropertyAssignment(dvProp)) {
+                        const dvLit = strLit(dvProp.getInitializer());
+                        if (dvLit === undefined) {
+                            // (b) defaultVersion property exists but is non-literal
+                            cfg.dynamic = true;
+                            diagnostics.push({ file, line: loc.line, message: 'enableVersioning non-literal defaultVersion — version not extracted' });
+                            defaultVersion = '<dynamic>';
+                        } else {
+                            defaultVersion = dvLit;
+                        }
+                    }
                 }
                 cfg.versioning = defaultVersion !== undefined ? { type, defaultVersion } : { type };
             }
