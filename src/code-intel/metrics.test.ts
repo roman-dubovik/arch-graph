@@ -34,6 +34,20 @@ describe('computeMetric — length', () => {
     });
 });
 
+describe('computeMetric — branches', () => {
+    it('counts branches per functionId, attributed to the function symbol', () => {
+        const branch = (functionId: string, n: number) =>
+            ({ id: `b${n}`, functionId, functionName: functionId, condition: 'x', thenText: '', nestedIn: [], calls: [], file: 'f.ts', line: n, column: 1 }) as CodeIntelIndex['branches'][number];
+        const index = idx({
+            symbols: [sym('hot', { kind: 'method' }), sym('cold', { kind: 'method' })],
+            branches: [branch('hot', 1), branch('hot', 2), branch('hot', 3), branch('cold', 4)],
+        });
+        const r = computeMetric(index, 'branches');
+        expect(r.returned[0]).toMatchObject({ symbolId: 'hot', value: 3 });
+        expect(r.returned[1]).toMatchObject({ symbolId: 'cold', value: 1 });
+    });
+});
+
 describe('computeMetric — coupling', () => {
     it('fan_out counts DISTINCT callees per caller, ignoring unresolved', () => {
         const index = idx({
