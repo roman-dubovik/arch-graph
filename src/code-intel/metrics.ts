@@ -1,0 +1,60 @@
+// src/code-intel/metrics.ts
+import type { CodeIntelIndex, CodeIntelSymbol } from './types.js';
+
+export type MetricName = 'fan_out' | 'fan_in' | 'length' | 'branches' | 'members';
+
+export interface MetricRow {
+    symbolId: string;
+    fqn: string;
+    file: string;
+    line: number;
+    value: number;
+}
+
+export interface MetricResult {
+    metric: MetricName;
+    returned: MetricRow[];
+    totalCandidates: number;
+    skipped: number;
+}
+
+interface MetricOptions {
+    topN?: number;
+    pathFilter?: string;
+}
+
+function rowFor(sym: CodeIntelSymbol, value: number): MetricRow {
+    return { symbolId: sym.id, fqn: sym.fqn, file: sym.file, line: sym.line, value };
+}
+
+/** value-per-symbol producers. `skipped` counts eligible-but-uncomputable symbols. */
+function rawRows(index: CodeIntelIndex, metric: MetricName): { rows: MetricRow[]; skipped: number } {
+    const byId = new Map(index.symbols.map((s) => [s.id, s]));
+
+    if (metric === 'fan_out' || metric === 'fan_in') {
+        const adj = new Map<string, Set<string>>();
+        for (const c of index.calls) {
+            if (!c.calleeId) continue; // unresolved — not an edge
+            const key = metric === 'fan_out' ? c.callerId : c.calleeId;
+            const other = metric === 'fan_out' ? c.calleeId : c.callerId;
+            if (!adj.has(key)) adj.set(key, new Set());
+            adj.get(key)!.add(other);
+        }
+        const rows: MetricRow[] = [];
+        for (const [id, set] of adj) {
+            const sym = byId.get(id);
+            if (sym) rows.push(rowFor(sym, set.size));
+        }
+        return { rows, skipped: 0 };
+    }
+
+    throw new Error(`metric ${metric} not yet implemented`);
+}
+
+export function computeMetric(index: CodeIntelIndex, metric: MetricName, opts: MetricOptions = {}): MetricResult {
+    const { rows, skipped } = rawRows(index, metric);
+    const filtered = opts.pathFilter ? rows.filter((r) => r.file.includes(opts.pathFilter!)) : rows;
+    filtered.sort((a, b) => b.value - a.value);
+    const topN = opts.topN ?? 20;
+    return { metric, returned: filtered.slice(0, topN), totalCandidates: filtered.length, skipped };
+}
