@@ -448,7 +448,7 @@ Optional — for editors with an MCP client configured:
 arch-graph mcp   # starts the stdio MCP server backed by arch-graph-out/graph.json
 ```
 
-Exposes **30+ MCP tools** across structural graph (10), semantic search (3), code intelligence (16), and natural-language fallback (2).
+Exposes **30+ MCP tools** across structural graph (10), semantic search (3), code intelligence (18), and natural-language fallback (2).
 
 **Structural (10):** `subject_publishers`, `subject_subscribers`, `queue_producers`, `queue_consumers`, `service_dependencies`, `service_dependents`, `module_imports`, `table_users`, `path`, `stats`.
 
@@ -457,8 +457,11 @@ Exposes **30+ MCP tools** across structural graph (10), semantic search (3), cod
 - `docs_search` — vector search over `doc-section` nodes only (Markdown sections). Use for "find documentation about Y".
 - `semantic_search` — mixed bucket (code + docs together). Useful as a fallback when you don't know which bucket the answer lives in, but expect lower precision on mixed corpora.
 
-**Code-intel (16, requires `arch-graph code-intel build`)** — stable v1 surface:
-`resolve_symbol`, `explain_data_flow`, `explain_branch`, `trace_scenario`, `trace_exceptions`, `trace_message_flow`, `impact_contract`, `get_file_outline`, `get_type_definition`, `find_references`, `get_orientation`, `self_check`.
+**Code-intel (18, requires `arch-graph code-intel build`)** — stable v1 surface:
+`resolve_symbol`, `explain_data_flow`, `explain_branch`, `trace_scenario`, `trace_exceptions`, `trace_message_flow`, `impact_contract`, `get_file_outline`, `get_type_definition`, `find_references`, `get_orientation`, `self_check`, `resolve_url`, `code_metrics`.
+
+- `resolve_url` — bidirectional handler↔URL. Reverse (URL→handler) folds in `setGlobalPrefix` + URI version that are invisible at the controller; returns all overlapping candidates (no faked NestJS precedence). Forward (`Controller.method`) returns the full URL(s). Direction is auto-detected.
+- `code_metrics` — raw ranked deterministic facts (fan-in/out, function LOC, branch complexity, god-class members); no thresholds, no smell labels — the agent interprets. Returns top-N rows with `totalCandidates`/`skipped` so truncation is explicit.
 
 **Code-intel — EXPERIMENTAL** (shape/output may change before v1 freeze):
 `get_blueprint`, `get_project_policies`, `suggest_placement`, `validate_proposal`.

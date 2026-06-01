@@ -60,6 +60,8 @@ import {
     traceScenario,
     validateProposal,
 } from '../code-intel/queries.js';
+import { computeMetric } from '../code-intel/metrics.js';
+import { resolveUrl } from './route-resolver.js';
 
 const SERVER_NAME = 'arch-graph';
 const SERVER_VERSION = '0.1.0';
@@ -527,6 +529,26 @@ export async function startMcpServer(opts: { out: string; config?: string }): Pr
         async ({ nodeId }) => jsonResult(explain(await loadGraphFn(), nodeId)),
     );
 
+    server.registerTool(
+        'resolve_url',
+        {
+            description:
+                'Bidirectional HTTP route resolver. REVERSE (headline): given a runtime URL like ' +
+                '"/api/v1/orders/42" (optionally "GET /api/v1/orders/42"), returns the handler(s) — ' +
+                'folds in setGlobalPrefix + URI version that are NOT visible at the controller. ' +
+                'FORWARD: given "OrdersController.findOne", returns the full URL(s). Direction is ' +
+                'auto-detected (leading "/" or "METHOD /" → reverse). Overlapping routes return ALL ' +
+                'candidates (no fake NestJS precedence). `:param` matches exactly one segment.',
+            inputSchema: {
+                input: z.string().min(1).describe('A URL/path (reverse) or "Controller.method" (forward).'),
+                direction: z.enum(['forward', 'reverse']).optional(),
+                method: z.string().optional().describe('Optional HTTP method filter for reverse, e.g. GET.'),
+            },
+        },
+        async ({ input, direction, method }) =>
+            jsonResult(resolveUrl(await loadGraphFn(), input, { direction, method })),
+    );
+
     // ─────────────────────────────────────────── SEMANTIC SEARCH TOOLS
     server.registerTool(
         'semantic_search',
@@ -707,6 +729,24 @@ export async function startMcpServer(opts: { out: string; config?: string }): Pr
             inputSchema: {},
         },
         async () => jsonResult(selfCheck(await loadCodeIntelFn())),
+    );
+
+    server.registerTool(
+        'code_metrics',
+        {
+            description:
+                'Ranked DETERMINISTIC code-quality facts (no smell labels, no thresholds — you interpret). ' +
+                'metric: fan_out (distinct callees — god-logic), fan_in (distinct callers — hub/blast-radius), ' +
+                'length (method/function LOC), branches (cyclomatic proxy), members (class method+field count). ' +
+                'Returns top-N rows {symbolId, fqn, file, line, value} plus totalCandidates/skipped so truncation is explicit.',
+            inputSchema: {
+                metric: z.enum(['fan_out', 'fan_in', 'length', 'branches', 'members']),
+                topN: z.number().int().positive().max(200).optional(),
+                pathFilter: z.string().optional().describe('Substring match on file path.'),
+            },
+        },
+        async ({ metric, topN, pathFilter }) =>
+            jsonResult(computeMetric(await loadCodeIntelFn(), metric, { topN, pathFilter })),
     );
 
     server.registerTool(

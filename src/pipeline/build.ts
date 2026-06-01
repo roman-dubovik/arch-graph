@@ -51,6 +51,7 @@ import { countTokens } from '../semantic/tokenizer.js';
 import { applySemanticDefaults } from '../core/config.js';
 import { detectCycles } from '../detectors/cycles.js';
 import { enrichEndpointsFromOpenApi } from '../extractors/openapi/enrich-endpoints.js';
+import { extractBootstrapHttp } from '../extractors/bootstrap/extractor.js';
 
 export interface BuildResult {
     graph: ArchGraph;
@@ -517,6 +518,9 @@ export async function runBuild(cfg: ArchGraphConfig, buildOptions: BuildOptions 
         `  nodes: ${entityFieldsMapped.nodes.length}, edges: ${entityFieldsMapped.edges.length}\n`,
     );
 
+    // ---- Bootstrap HTTP config (setGlobalPrefix / enableVersioning) ----
+    const bootstrap = extractBootstrapHttp(project, ownership);
+
     // ---- Compose ----
     const graph = assembleGraph(cfg.root, [
         natsMapped,
@@ -532,6 +536,12 @@ export async function runBuild(cfg: ArchGraphConfig, buildOptions: BuildOptions 
         configMapped,
         entityFieldsMapped,
     ]);
+
+    if (bootstrap.configs.length > 0) {
+        graph.httpRoots = Object.fromEntries(
+            bootstrap.configs.map(({ ownerId, ...cfg }) => [ownerId, cfg]),
+        );
+    }
 
     // ---- Cycle detection ----
     process.stdout.write(`detecting cycles...\n`);
@@ -629,6 +639,7 @@ export async function runBuild(cfg: ArchGraphConfig, buildOptions: BuildOptions 
             markerCount: scoped.markers.length,
             messages: scoped.diagnostics,
         },
+        bootstrap: { messages: bootstrap.diagnostics },
         docs: docsDiagnostics,
         openapi: openapiEnrich.diagnostics,
         cron: {

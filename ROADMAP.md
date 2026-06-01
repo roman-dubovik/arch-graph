@@ -1,6 +1,6 @@
 # arch-graph roadmap
 
-_Last updated: 2026-05-25_
+_Last updated: 2026-05-31_
 
 No ETAs. Order within a section is rough priority, not a commitment.
 
@@ -9,6 +9,13 @@ No ETAs. Order within a section is rough priority, not a commitment.
 A deterministic TypeScript architecture-graph builder for NestJS monorepos with an optional local multilingual semantic sidecar. Pipeline: ts-morph extractors → `graph.json` + (optional) `embeddings.jsonl` + `manifest.json`. **Zero LLM tokens at build and query.**
 
 ## Shipped
+
+### Route resolver + code metrics (2026-05-31)
+- **`resolve_url`** — bidirectional handler↔URL. Reverse (URL→handler) folds in `setGlobalPrefix` + URI version that are invisible at the controller; returns all overlapping candidates (no faked precedence). See [`docs/plans/v_2026-05-31-route-resolver-and-metrics-design.md`](./docs/plans/v_2026-05-31-route-resolver-and-metrics-design.md).
+- **`code_metrics`** — raw ranked deterministic facts (coupling fan-in/out, function LOC, branch complexity, god-class members); no thresholds, no smell labels — the agent interprets.
+
+### Actionable self_check (2026-05-26)
+- **`self-check-actionable-status-v1`** — `self_check` `status` is now actionable: `degraded` ONLY on real silent-wrong-answer risk (skipped files, or intra-service member/class FQN duplicates within ONE `packages/<svc>/`). Cross-service fanout (every microservice declaring its own `AreaController`) is EXPECTED and surfaces under `info.collisionBreakdown` without degrading. A universal local-only filter (collisions referenced same-file but never cross-file) plus framework noise filters (`*.logger`, `*Cmd`, DTO audit-fields, React `IProps` in `.tsx`, `*.generated.*`, all-delegation heritage overrides) keep the verdict honest — a `degraded` an agent learns to ignore is worse than none. See [`docs/plans/v_2026-05-26-self-check-actionable-status-design.md`](./docs/plans/v_2026-05-26-self-check-actionable-status-design.md).
 
 ### Code-intel heritage (2026-05-25)
 - **`code-intel-heritage-v1`** — TypeScript `extends`-chain awareness. Classes record `extendsClass` + `extendsTypeArgs`; methods/fields record `inheritsFrom` + `overrideKind` (`delegation`/`augmented`/`replaced`). `super.X(...)` calls emit `super-call` edges. `get_type_definition` returns `inheritedMembers`. `find_references` follows super-call edges and surfaces `viaDelegation: true` for delegation wrappers. `self_check` filters pure-delegation collisions; class-level and augmented/replaced collisions stay flagged. Per-class extraction isolation prevents a single failure from aborting the index build.
@@ -48,22 +55,19 @@ A deterministic TypeScript architecture-graph builder for NestJS monorepos with 
 
 ## Future
 
-### 1. Architectural Policies & Auto-Fixer
-Transform `validate_proposal` into an active assistant.
-- **Auto-Fixer**: Propose code patches (e.g. Service scaffolding) when guardrails are triggered.
-- **Synthesized Blueprints**: Deep project-pattern integration for code generation.
+_Priorities refined 2026-05-31 — the deterministic, fact-providing half of each item is the high-value core; the generative/active half (auto-fix, suggest) competes with what the LLM already does well, and is deferred._
+
+### 1. Actionable guardrail verdicts (validate_proposal v2)
+The valuable deterministic core: turn `validate_proposal`'s verdict into evidence — cite the violated rule, count the precedent (e.g. "47 controller→service edges, 0 controller→repository"), point to the canonical exemplar, and enumerate the exact missing structural wiring (which DI injection + which module import) to make the proposal legal. The agent then writes the trivial code. Gated on actually running `validate_proposal` in the loop.
+- **Deferred (overreach):** auto-fixer code patches / synthesized blueprints — the generative half erodes trust in a deterministic tool; leave the patch to the agent.
 
 ### 2. Cross-Repo Intelligence
-Federated graphs linking multiple monorepos via shared patterns.
-- **Global Impact Analysis**: Cross-repo contract change tracking.
+Federated graphs linking multiple monorepos. Highest ceiling — the one thing an agent structurally cannot do (see a sibling repo while editing the current one) — but heavy (federation, graph sync) and needs a real multi-repo eval set. Deferred until a concrete multi-repo need.
+- **Global Impact Analysis:** cross-repo contract change tracking.
 
-### 3. Static Route Resolver
-Deep prefix concatenation for NestJS paths.
-- **`resolve_url` tool**: Handlers to HTTP path mapping.
-
-### 4. Code Metrics & Refactoring
-Deterministic "Code Smells" index (Complexity, Fan-out).
-- **`suggest_refactoring` tool**: Hard facts vs LLM intuition.
+### 3. Refactoring suggestions
+The deterministic metrics index (`code_metrics`) shipped. Remaining deferred idea:
+- **`suggest_refactoring`:** the fuzzy half — risks low-signal noise that competes with LLM intuition; only worth it with careful thresholds (the self_check noise lesson).
 
 ## Known limits (honest)
 - **Static extraction** — cannot see runtime-only config.
