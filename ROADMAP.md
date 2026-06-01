@@ -55,18 +55,19 @@ A deterministic TypeScript architecture-graph builder for NestJS monorepos with 
 
 ## Future
 
-### 1. Architectural Policies & Auto-Fixer
-Transform `validate_proposal` into an active assistant.
-- **Auto-Fixer**: Propose code patches (e.g. Service scaffolding) when guardrails are triggered.
-- **Synthesized Blueprints**: Deep project-pattern integration for code generation.
+_Priorities refined 2026-05-31 — the deterministic, fact-providing half of each item is the high-value core; the generative/active half (auto-fix, suggest) competes with what the LLM already does well, and is deferred._
+
+### 1. Actionable guardrail verdicts (validate_proposal v2)
+The valuable deterministic core: turn `validate_proposal`'s verdict into evidence — cite the violated rule, count the precedent (e.g. "47 controller→service edges, 0 controller→repository"), point to the canonical exemplar, and enumerate the exact missing structural wiring (which DI injection + which module import) to make the proposal legal. The agent then writes the trivial code. Gated on actually running `validate_proposal` in the loop.
+- **Deferred (overreach):** auto-fixer code patches / synthesized blueprints — the generative half erodes trust in a deterministic tool; leave the patch to the agent.
 
 ### 2. Cross-Repo Intelligence
-Federated graphs linking multiple monorepos via shared patterns.
-- **Global Impact Analysis**: Cross-repo contract change tracking.
+Federated graphs linking multiple monorepos. Highest ceiling — the one thing an agent structurally cannot do (see a sibling repo while editing the current one) — but heavy (federation, graph sync) and needs a real multi-repo eval set. Deferred until a concrete multi-repo need.
+- **Global Impact Analysis:** cross-repo contract change tracking.
 
 ### 3. Refactoring suggestions
 The deterministic metrics index (`code_metrics`) shipped. Remaining deferred idea:
-- **`suggest_refactoring` tool**: Hard facts vs LLM intuition — propose patches when complexity thresholds are crossed.
+- **`suggest_refactoring`:** the fuzzy half — risks low-signal noise that competes with LLM intuition; only worth it with careful thresholds (the self_check noise lesson).
 
 ## Known limits (honest)
 - **Static extraction** — cannot see runtime-only config.
