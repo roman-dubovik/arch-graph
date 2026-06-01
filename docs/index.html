@@ -512,6 +512,14 @@
             <h3 class="feature-title">Call Graph Scenarios</h3>
             <p class="feature-text">Ask "What happens when this is called?". <code>trace_scenario</code> returns internal execution chains, conditions, and bubbling exceptions.</p>
           </div>
+          <div class="feature-card">
+            <h3 class="feature-title">Route Resolution</h3>
+            <p class="feature-text">See <code>GET /api/v1/orders/42</code> in a log? <code>resolve_url</code> maps it back to the exact handler — folding in <code>setGlobalPrefix</code> + URI version the controller never shows. Forward too.</p>
+          </div>
+          <div class="feature-card">
+            <h3 class="feature-title">Code Metrics</h3>
+            <p class="feature-text">Ranked deterministic hotspots — fan-in/out, branch complexity, god-class — via <code>code_metrics</code>. Raw facts, no arbitrary "smell" thresholds.</p>
+          </div>
         </div>
 
         <div class="terminal-showcase reveal" style="margin-top: 3rem; border-color: var(--accent);">
