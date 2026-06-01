@@ -66,6 +66,16 @@ describe('extractBootstrapHttp', () => {
         expect(workerCfg?.globalPrefix).toBe('worker');
     });
 
+    // Dedup: unowned file with BOTH setGlobalPrefix + enableVersioning → exactly ONE unknown-owner diagnostic
+    it('unowned file with setGlobalPrefix + enableVersioning → exactly one unknown-owner diagnostic', () => {
+        const p = projectWith({
+            '/unowned/main.ts': `app.setGlobalPrefix('api'); app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });`,
+        });
+        const r = extractBootstrapHttp(p, ownership);
+        const unownedDiags = r.diagnostics.filter(d => d.message.includes('not owned'));
+        expect(unownedDiags.length).toBe(1);
+    });
+
     // VersioningType.HEADER → type 'other'
     it('VersioningType.HEADER → versioning.type is "other"', () => {
         const p = projectWith({

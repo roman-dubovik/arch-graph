@@ -22,10 +22,12 @@ export function extractBootstrapHttp(project: Project, ownership: OwnershipRegis
     const byOwner = new Map<string, BootstrapHttpConfig>();
     const diagnostics: BootstrapExtractResult['diagnostics'] = [];
 
+    const warnedUnowned = new Set<string>();
     const ownerOf = (file: string): string => {
         const owner = ownership.findOwner(file);
-        if (owner.kind === 'unknown') {
-            diagnostics.push({ file, line: 0, message: 'bootstrap file not owned by any configured service/lib — config not applied' });
+        if (owner.kind === 'unknown' && !warnedUnowned.has(file)) {
+            warnedUnowned.add(file);
+            diagnostics.push({ file, line: 0, message: 'bootstrap file not owned by any configured service/lib — its global prefix/version will not apply to any endpoint (endpoints only resolve to service/lib owners)' });
         }
         return ownerNodeId(owner);
     };
