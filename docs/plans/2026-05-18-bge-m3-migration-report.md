@@ -291,7 +291,7 @@ The Arctic family requires `@huggingface/transformers` **v3** (different package
 - Test suite needs ~150 LoC of mock-shape updates (pipeline factory shape changed).
 - Cache layout differs (`~/.cache/huggingface/hub` vs current location).
 
-2-brain (sister project) already migrated and empirically validated arctic-m-v2.0:
+A sibling project already migrated and empirically validated arctic-m-v2.0:
 - 96% recall@10 (pessimistic, gold from 3-round LLM-judge labelling on 50 real queries)
 - 43% top-5 density (semantic-only) vs MiniLM 29%
 - arctic-l-v2.0 even better: 94% recall + 49% density, but 7.3 GB RAM (tight on VPS)
@@ -316,11 +316,11 @@ The Arctic family requires `@huggingface/transformers` **v3** (different package
 | RAM peak (build) | ~600 MB | ~1.2 GB | ~4 GB | unknown |
 | C_ui ceiling (per-category) | 36% (was hypothesised model bottleneck) | **82%** (+46pp; hypothesis confirmed) | 50% (project-c only) | 0% (broken) |
 | transformers.js v2.17 status | ✅ works | ✅ works | ✅ works (slow) | ❌ gte fallback broken |
-| transformers.js v3 status | not tested | not tested | not tested | **✅ works (2-brain: 96% recall@10)** |
+| transformers.js v3 status | not tested | not tested | not tested | **✅ works (sibling project: 96% recall@10)** |
 
 ### Bottom line for arch-graph
 
 1. **e5-base remains priority-1 default candidate.** +6pp aggregate over MiniLM, MiniLM-ballpark build cost (×1.6), prefix discipline already wired. Gated on per-model min-score calibration and incremental re-embed work (ROADMAP).
 2. **BGE-M3 stays opt-in only.** Confirmed unshippable as default due to 3+ hour cost on 30K-node monorepos.
-3. **Arctic-m blocked on transformers.js v3 migration.** 2-brain numbers suggest it could match or beat e5-base on density, but the package swap is non-trivial. Add to deferred backlog with the migration cost notes above.
+3. **Arctic-m blocked on transformers.js v3 migration.** The sibling project's numbers suggest it could match or beat e5-base on density, but the package swap is non-trivial. Add to deferred backlog with the migration cost notes above.
 4. **Per-category C_ui resolution.** e5-base alone closes the C_ui gap (36% → 82%); arctic-m would not be needed for that purpose.

@@ -84,7 +84,7 @@ Structural build (parsing, graph assembly, no embeddings) is unchanged. e5-base 
 
 - **Broken on current stack:** `@xenova/transformers@2.17.2` does not recognize the `gte` model class (arctic-m's base). Falls back to generic BERT layers, dropping RoPE and model-specific components → **20% hit-rate** (3× worse than MiniLM).
 - **Resolution path:** requires `@huggingface/transformers` v3 (package rename, API changes, cache relocation). Impact: ~150 LoC of test mock updates + full embedder.ts re-validation.
-- **Timeline:** sister project (2-brain) has validated arctic-m on their workload (96% recall@10); porting to arch-graph is deferred to post-e5-base launch.
+- **Timeline:** a sibling project has validated arctic-m on their workload (96% recall@10); porting to arch-graph is deferred to post-e5-base launch.
 
 **Verdict:** Removed from the registry as of Task 6 (feat/e5-base-migration). Blocked on transformers.js v3 migration; defer to later roadmap phase. Historical exploration documented here for context.
 

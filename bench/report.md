@@ -13,7 +13,7 @@ _Updated: 2026-05-16 — re-run after Tier 1+2+3 merge (cycle detection, filter-
 ## Headline (fresh run — 2026-05-16 post-Tier-1-2-3)
 
 Head-to-head on all 4 reference monorepos (Project A project-a, B project-b,
-C screenia, D project-c). 10 auto-generated questions per project, 40
+C (reference project C), D project-c). 10 auto-generated questions per project, 40
 questions total. Each question is auto-derived from real nodes in
 arch-graph's own output → bilaterally fair: same compression, same
 `cl100k_base` encoder, same questions for both tools.
@@ -37,7 +37,7 @@ diagnostic in `diagnostics.cycles`.
 |---|---|---|---|---|---|---|---|
 | A project-a | large  | 805 / 1,517 | 62,460 | 100% | 715,430 | 50% | 11.5× |
 | B project-b†  | large  | 897 / 1,220 | 63,059 | 100% | 724,785 | 37% | 11.5× |
-| C screenia | medium | 358 / 547   | 23,552 | 100% | 302,999 |  9% | 12.9× |
+| C (reference project C) | medium | 358 / 547   | 23,552 | 100% | 302,999 |  9% | 12.9× |
 | D project-c†| small  | 144 / 239   | 10,046 | 100% | 536,483 | 61% | 53.4× |
 
 **Methodology caveat (†):** Projects B and D had graphify rebuilt fresh via the
@@ -53,7 +53,7 @@ honest comparison. Projects A and C used pre-existing graphify-out.
 |---|---:|---:|---:|---:|---:|---:|
 | A project-a |  9 | 78 |  0 | 0 | 0 | 0 |
 | B project-b   |  3 |  3 |  0 | 0 | 0 | 0 |
-| C screenia |  1 |  3 |  0 | 0 | 0 | 0 |
+| C (reference project C) |  1 |  3 |  0 | 0 | 0 | 0 |
 | D project-c | 22 | 17 | 11 | 0 | 0 | 0 |
 | **Total**  | **35** | **101** | **11** | **0** | **0** | **0** |
 

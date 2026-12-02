@@ -259,7 +259,7 @@ describe('selfCheck — noise filters (A) + partition (C)', () => {
 
     describe('integration: real-world NestJS shape', () => {
         it('reduces dangerousCollisions by removing noise + reports breakdown', () => {
-            // Simulate a slice of real Aurora-style codebase:
+            // Simulate a slice of a real-world monorepo:
             //   - 1 class-level collision (AreaController) — stays
             //   - 1 method collision (createEntity, mixed delegation/augmented) — stays (cross-service)
             //   - 1 `.logger` collision — filtered (noise)
